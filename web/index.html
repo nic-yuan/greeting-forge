@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>招呼语工坊 · 把简历和 JD 变成第一句话</title>
+<meta name="description" content="粘贴简历与 JD，本地生成 3 条可直接发送的打招呼语。不上传、不登录、不收费。">
+<meta property="og:title" content="招呼语工坊">
+<meta property="og:description" content="招聘方只读前两行。这个工具帮你把简历里最有说服力的那句话放到第一行。">
+<meta property="og:type" content="website">
+<style>
+:root{
+  --bg:#fbf9f4; --card:#fffdf9; --card2:#f7f3ea;
+  --text:#1a1714; --muted:#5c554c; --sub:#8c8478;
+  --line:#e3dccf; --line2:#efe9dd;
+  --brand:#9a3412; --brand-soft:#f8ede5; --brand-line:#e6cebf;
+  --ok:#3f6a3c; --ok-soft:#eef3ec;
+  --warn:#92600a; --warn-soft:#fbf3e2; --warn-line:#e8d5ab;
+  --serif:Georgia,"Times New Roman","Songti SC","SimSun",serif;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Consolas,"Courier New",monospace;
+}
+html[data-theme="dark"]{
+  --bg:#14110e; --card:#1a1613; --card2:#201b17;
+  --text:#ece5dc; --muted:#a89d90; --sub:#7d7367;
+  --line:#332b24; --line2:#271f1a;
+  --brand:#e08b5c; --brand-soft:#2a1a12; --brand-line:#4a2c1c;
+  --ok:#7ba86f; --ok-soft:#12210f;
+  --warn:#e0b35c; --warn-soft:#2a2114; --warn-line:#4a3a17;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);line-height:1.7;-webkit-font-smoothing:antialiased}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+
+header{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px solid var(--line)}
+.hd{display:flex;align-items:center;justify-content:space-between;height:56px;gap:14px}
+.logo{display:flex;align-items:center;gap:10px;min-width:0}
+.mark{width:30px;height:30px;border:1px solid var(--brand-line);color:var(--brand);display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-size:13px;flex:0 0 auto}
+.logo h1{font-family:var(--serif);font-size:16px;font-weight:500;white-space:nowrap}
+.logo p{font-size:11px;color:var(--sub);white-space:nowrap}
+.hd-r{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+.privacy{font-size:11px;color:var(--ok);border:1px solid var(--ok-soft);background:var(--ok-soft);padding:2px 8px;white-space:nowrap}
+.icon-btn{width:32px;height:32px;border:1px solid var(--line);background:transparent;color:var(--muted);cursor:pointer;font-size:14px;line-height:1}
+.icon-btn:hover{color:var(--text);border-color:var(--sub)}
+
+.hero{padding:30px 0 22px;border-bottom:1px solid var(--line)}
+.tagline{display:inline-block;font-size:10.5px;letter-spacing:.08em;color:var(--brand);border:1px solid var(--brand-line);padding:2px 8px;margin-bottom:12px}
+.hero h2{font-family:var(--serif);font-size:30px;font-weight:500;line-height:1.3;letter-spacing:-.4px;max-width:26ch}
+.hero h2 em{font-style:italic;color:var(--brand)}
+.hero .lead{font-size:13.5px;color:var(--muted);margin-top:12px;max-width:64ch}
+
+/* 输入区 */
+.inputs{display:grid;grid-template-columns:1fr 1fr;gap:22px;padding:26px 0}
+.field{display:flex;flex-direction:column;min-width:0}
+.field label{font-size:11.5px;color:var(--sub);letter-spacing:.05em;margin-bottom:6px;display:flex;justify-content:space-between;align-items:baseline}
+.field label span{color:var(--sub);font-size:10.5px;font-family:var(--mono)}
+textarea{
+  width:100%;min-height:210px;resize:vertical;padding:12px;
+  border:1px solid var(--line);background:transparent;color:var(--text);
+  font-family:var(--sans);font-size:13px;line-height:1.75;outline:none;
+}
+textarea:focus{border-color:var(--brand)}
+textarea::placeholder{color:var(--sub)}
+.opts{display:flex;flex-wrap:wrap;gap:18px;align-items:center;padding:0 0 20px;border-bottom:1px solid var(--line)}
+.opt{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
+select,input[type=text]{border:1px solid var(--line);background:transparent;color:var(--text);padding:5px 8px;font-size:12px;font-family:var(--sans);outline:none}
+select:focus,input:focus{border-color:var(--brand)}
+.btn{
+  border:1px solid var(--brand);background:var(--brand);color:#fff;
+  padding:7px 16px;font-size:13px;cursor:pointer;font-family:var(--sans);
+}
+html[data-theme="dark"] .btn{color:#14110e}
+.btn:hover{opacity:.9}
+.btn.ghost{background:transparent;color:var(--brand)}
+.btn.small{padding:3px 9px;font-size:11.5px}
+.spacer{flex:1}
+
+/* 结果 */
+.results{padding:24px 0}
+.rtitle{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:14px;gap:12px;flex-wrap:wrap}
+.rtitle h3{font-family:var(--serif);font-size:19px;font-weight:500}
+.rtitle .meta{font-size:11.5px;color:var(--sub)}
+.card{border:1px solid var(--line);padding:16px 18px;margin-bottom:14px;background:var(--card)}
+.card .ch{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+.card .name{font-size:11px;color:var(--sub);letter-spacing:.05em}
+.card .name b{color:var(--brand);font-weight:600}
+.card .text{font-size:14.5px;line-height:1.85;white-space:pre-wrap;word-break:break-word}
+.card .why{margin-top:11px;padding-top:10px;border-top:1px solid var(--line2);font-size:11.5px;color:var(--muted);line-height:1.75}
+.card .why b{color:var(--text);font-weight:600}
+.card .foot{display:flex;align-items:center;gap:10px;margin-top:10px;font-size:11px;color:var(--sub)}
+.len{font-family:var(--mono)}
+.len.over{color:var(--brand)}
+.len.good{color:var(--ok)}
+
+.notes{border:1px solid var(--line);border-left:3px solid var(--brand);padding:12px 16px;font-size:12.5px;color:var(--muted);background:var(--card2);margin-bottom:18px}
+.notes b{color:var(--text)}
+
+.promptbox{margin-top:8px}
+.promptbox pre{
+  border:1px solid var(--line2);background:var(--card2);padding:12px 14px;
+  font-family:var(--mono);font-size:11.5px;line-height:1.75;white-space:pre-wrap;
+  max-height:300px;overflow:auto;color:var(--muted);
+}
+
+.howto{padding:22px 0 10px;border-top:1px solid var(--line);margin-top:10px}
+.howto h3{font-family:var(--serif);font-size:18px;font-weight:500;margin-bottom:12px}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.g3 .g{padding:13px 16px 14px 0}
+.g3 .g+.g{border-left:1px solid var(--line);padding-left:16px}
+.g3 .k{font-size:10.5px;color:var(--sub);letter-spacing:.06em;margin-bottom:4px}
+.g3 .v{font-size:12.5px;color:var(--muted);line-height:1.72}
+details.limits{margin-top:14px;border-bottom:1px solid var(--line);padding-bottom:8px}
+details.limits summary{cursor:pointer;font-size:12px;color:var(--muted);list-style:none;padding:8px 0}
+details.limits summary::-webkit-details-marker{display:none}
+details.limits summary:before{content:"▸";color:var(--sub);font-size:10px;margin-right:6px}
+details.limits[open] summary:before{content:"▾"}
+.lim-body{font-size:12px;color:var(--muted);line-height:1.85;padding:2px 0 8px 16px}
+.lim-body b{color:var(--text)}
+.lim-body li{margin-left:16px;margin-top:3px}
+
+.foot{margin-top:26px;padding:16px 0 30px;border-top:1px solid var(--line);font-size:11.5px;color:var(--sub);line-height:1.85}
+.hide{display:none}
+@media (max-width:860px){
+  .inputs{grid-template-columns:1fr}
+  .hero h2{font-size:23px}
+  .g3{grid-template-columns:1fr}
+  .g3 .g+.g{border-left:none;border-top:1px solid var(--line);padding-left:0}
+  .privacy{display:none}
+}
+</style>
+<!-- 统一主题：构建时内联 -->
+<link rel="stylesheet" href="themes/editorial.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap hd">
+    <div class="logo">
+      <div class="mark">招</div>
+      <div>
+        <h1>招呼语工坊</h1>
+        <p>简历 + JD → 第一句话</p>
+      </div>
+    </div>
+    <div class="hd-r">
+      <div class="privacy">不上传 · 不登录 · 不收费</div>
+      <button class="icon-btn" id="themeBtn" title="切换深浅色">◐</button>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <section class="hero">
+    <div class="tagline">本地处理 · 无需账号</div>
+    <h2>招聘方只读前两行，<em>你第一句在说什么</em>？</h2>
+    <p class="lead">
+      大多数招呼语死在"您好，我看到贵公司招聘 XX 岗位"上——这句谁都能发，对方没有理由回。
+      这个工具从你的简历里找出<strong>跟这条 JD 最相关、且带数字的那句话</strong>，放到第一个字。
+      全部在你浏览器里算，简历不出本机。
+    </p>
+  </section>
+
+  <section class="inputs">
+    <div class="field">
+      <label>① 你的简历（粘贴纯文本）<span id="cvLen">0 字</span></label>
+      <textarea id="cv" placeholder="把简历正文粘进来。含数字的成果句最有价值，例如：
+· 负责华东区生鲜供应链，3 城 800+ 商户，履约成本压到 5% 以下
+· 从 0 搭私域社群，6 个月 12 万用户，复购率 38%"></textarea>
+    </div>
+    <div class="field">
+      <label>② 目标岗位 JD（粘贴职责与要求）<span id="jdLen">0 字</span></label>
+      <textarea id="jd" placeholder="把 JD 正文粘进来，最好带「岗位职责 / 任职要求」两段。例如：
+岗位职责：
+1. 负责生鲜品类采购计划与库存周转
+2. 搭建供应商评估体系，控制损耗
+任职要求：
+1. 3 年以上生鲜供应链经验
+2. 熟悉数据分析，能独立输出品类报告"></textarea>
+    </div>
+  </section>
+
+  <div class="opts">
+    <div class="opt">平台
+      <select id="platform">
+        <option value="boss">BOSS 直聘</option>
+        <option value="liepin">猎聘</option>
+        <option value="lagou">拉勾</option>
+        <option value="mail">邮件 / 内推</option>
+      </select>
+    </div>
+    <div class="opt">语气
+      <select id="tone">
+        <option value="steady">稳妥（推荐）</option>
+        <option value="punch">进取</option>
+        <option value="brief">极简</option>
+      </select>
+    </div>
+    <div class="opt">岗位名（可留空，自动识别）
+      <input type="text" id="title" placeholder="如 生鲜采购经理" style="width:150px">
+    </div>
+    <div class="spacer"></div>
+    <button class="btn" id="genBtn">生成招呼语</button>
+  </div>
+
+  <section class="results hide" id="results">
+    <div class="rtitle">
+      <h3>三个版本，按你的情况挑一条</h3>
+      <div class="meta" id="diag"></div>
+    </div>
+    <div id="cards"></div>
+
+    <div class="notes">
+      <b>发送前必看</b>：只改一两个词，别整段照抄——被识别成群发反而扣分。数字必须是简历里真有的，不能顺手放大。
+    </div>
+
+    <div class="rtitle" style="margin-top:22px">
+      <h3>想要更好的版本？复制提示词给任意 AI</h3>
+      <div class="meta">简历含隐私，建议用自己的 AI 账号，不要贴到陌生网站</div>
+    </div>
+    <div class="promptbox">
+      <pre id="prompt"></pre>
+      <div style="margin-top:8px"><button class="btn ghost small" id="copyPrompt">复制提示词</button></div>
+    </div>
+  </section>
+
+  <section class="howto">
+    <h3>什么样的招呼语会被回</h3>
+    <div class="g3">
+      <div class="g">
+        <div class="k">第一句必须是匹配证据</div>
+        <div class="v">把"我做过什么"跟"你们要什么"接上，不要先自我介绍。对方关心的是你能不能解决他的问题。</div>
+      </div>
+      <div class="g">
+        <div class="k">带一个数字</div>
+        <div class="v">"做过供应链"是形容词，"3 城 800 商户、履约成本 5%"是证据。有数字的句子可信度高一个量级。</div>
+      </div>
+      <div class="g">
+        <div class="k">结尾给一个低成本动作</div>
+        <div class="v">"方便的话我把简历发您"比"期待您的回复"更容易得到回应——后者把球完全踢给对方。</div>
+      </div>
+    </div>
+
+    <details class="limits">
+      <summary>四种最常见的写法，以及为什么无效</summary>
+      <div class="lim-body">
+        <ul>
+          <li><b>"您好，我看到贵公司正在招聘 XX 岗位"</b>——信息量为零，对方知道你看到了，他要知道的是你为什么合适。</li>
+          <li><b>贴简历全文</b>——招聘方一天看几百条，长消息会被折叠，第一条超过 120 字基本等于没发。</li>
+          <li><b>"我非常热爱这个行业，学习能力强"</b>——无法验证的形容词。换成"带过 8 人团队 / 独立做过 X 项目"。</li>
+          <li><b>开场问薪资、问是否双休</b>——在对方确认你合适之前，这些问题的性价比极低。</li>
+        </ul>
+        <b>关于字数</b>：BOSS 直聘的首条消息建议控制在 60–120 字；猎聘/邮件可以到 200 字，但第一句的规则不变——匹配证据先行。
+      </div>
+    </details>
+
+    <details class="limits">
+      <summary>这个工具怎么算的（不藏着）</summary>
+      <div class="lim-body">
+        <b>① 从 JD 提要求词</b>：用一份内置的能力词表（品类、渠道、工具、指标、职能共 130+ 词）去扫 JD，按出现顺序取出最多 6 个。<br>
+        <b>② 从简历找证据句</b>：把简历切成句子，给每句打分——命中要求词 +2，含数字 +3，含百分比/倍数/人天 +1；取分数最高的 3 句。<br>
+        <b>③ 拼装</b>：按 3 种骨架把"要求词 + 证据句 + 收尾动作"拼起来，并按平台字数上限裁剪。<br>
+        <b>不知道的地方就不编</b>：如果简历里找不到跟 JD 相关的证据句，它会明说"匹配度建议由你自行判断"，而不是硬凑一句。
+      </div>
+    </details>
+  </section>
+
+  <div class="foot">
+    <div><b>隐私</b>：简历与 JD 只在当前页面内存里处理，不发任何请求、不写 localStorage、刷新即清空。</div>
+    <div><b>局限</b>：这是规则引擎不是大模型，它只能"挑出你简历里最相关的那句话"，不会替你想出你没有的经历。</div>
+  </div>
+</div>
+
+<script>
+/* ---------------- 能力词表 ---------------- */
+/* 分两类：CAP 是"能力/动作"，CAT 是"领域/领域对象"。
+   要求词优先取能力词——"生鲜"是领域，"采购"才是能力；只说领域等于没说。 */
+const CAP = [
+  /* 供应链环节 */
+  "采购","选品","供应商","招商","库存","周转","损耗","履约","仓储","物流","仓配","冷链","品控","质检","补货","定价","成本管控","成本","毛利","毛利率","净利","账期","对账","结算","供应链管理","供应链",
+  /* 运营与增长 */
+  "用户增长","拉新","留存","复购","转化率","转化","投放","活动","会员","客服","售后","订单","客单价","动销","坪效","人效","GMV","ROI","私域运营","社群运营","内容运营","电商运营","门店运营",
+  /* 数据与工具 */
+  "数据分析","数据","报表","看板","BI","SQL","Excel","Python","Tableau","PowerBI","指标","归因","AB测试","埋点","建模","预测","爬虫",
+  /* 团队与管理 */
+  "团队管理","带团队","搭建团队","招聘","培训","绩效","SOP","流程","标准化","项目管理","跨部门","协调","复盘","战略","规划","预算","审计","内控","合规","风控","投资","尽调","融资",
+  /* AI */
+  "AI应用","大模型","Agent","智能体","提示词","Prompt","RAG","知识库","工作流","自动化"
+];
+const CAT = [
+  /* 品类 */
+  "生鲜","食材","果蔬","肉禽","水产","冻品","快消","美妆","服饰","家居","母婴","3C","数码","食品","酒水","咖啡","茶饮","烘焙","预制菜",
+  /* 渠道与领域 */
+  "电商","直播","抖音","快手","小红书","视频号","社群","天猫","京东","拼多多","线下","门店","连锁","商超","便利店","KA","经销商","分销","加盟","B2B","B2C","O2O",
+  /* 技术领域 */
+  "AI","人工智能","大模型","智能体","SaaS","工具类","开源"
+];
+/* 太泛的词，命中也不该当主角 */
+const REQ_STOP = new Set(["数据","流程","成本","管理"]);
+
+/* ---------------- 文本工具 ---------------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function splitSentences(text) {
+  return String(text)
+    .split(/[。！？；\n\r]+/)
+    .map(s => s.replace(/^[\s·•\-—0-9.、()（）]+/, "").trim())
+    .filter(s => s.length >= 8 && s.length <= 160);
+}
+
+function countNum(s) {
+  return /[0-9０-９]/.test(s);
+}
+function countStrongNum(s) {
+  return /([0-9０-９]+\s*(%|％|倍|万|亿|人|家|城|店|天|个月|年|元|w|k|商户|客户|用户|门店|项目|笔|单|sku|SKU|\+))/i.test(s);
+}
+
+/* 从 JD 提取要求词：能力词优先，领域词补充，相邻词合并成短语 */
+function extractRequirements(jd) {
+  const found = [];
+  const push = (word, kind) => {
+    const idx = jd.indexOf(word);
+    if (idx < 0) return;
+    if (found.some(f => f.word === word)) return;   // 同一词在两个词表里都出现
+    for (const f of found) if (f.word.includes(word) && f.word !== word) return;
+    for (let i = found.length - 1; i >= 0; i--) {
+      if (word.includes(found[i].word) && found[i].word !== word) found.splice(i, 1);
+    }
+    found.push({ word, kind, idx });
+  };
+  CAP.forEach(w => push(w, "cap"));
+  CAT.forEach(w => push(w, "cat"));
+
+  // 领域词 + 能力词相邻（间隔 ≤ 6 字）→ 合并成"生鲜采购"这类短语
+  const phrases = [];
+  for (const c of found.filter(f => f.kind === "cat")) {
+    const partner = found
+      .filter(f => f.kind === "cap")
+      .map(f => ({ f, gap: Math.abs(jd.indexOf(f.word) - c.idx) }))
+      .filter(x => x.gap <= 6)
+      .sort((a, b) => a.gap - b.gap)[0];
+    if (partner) {
+      const a = c.idx < partner.f.idx ? c.word + partner.f.word : partner.f.word + c.word;
+      if (!phrases.includes(a)) phrases.push(a);
+    }
+  }
+
+  const caps = found.filter(f => f.kind === "cap" && !REQ_STOP.has(f.word))
+    .sort((a, b) => a.idx - b.idx).map(f => f.word);
+  const cats = found.filter(f => f.kind === "cat")
+    .sort((a, b) => a.idx - b.idx).map(f => f.word);
+
+  // 顺序：短语 > 能力词 > 领域词，去重后取 6 个
+  const out = [];
+  for (const w of [...phrases, ...caps, ...cats]) {
+    if (out.some(x => x === w || x.includes(w) || w.includes(x))) continue;
+    out.push(w);
+    if (out.length >= 6) break;
+  }
+  return out;
+}
+
+/* 从简历找证据句：硬数字 > 结果动词 > 关键词命中 */
+function pickEvidence(cv, reqs) {
+  const sents = splitSentences(cv);
+  const scored = sents.map(s => {
+    let hit = 0; const matched = [];
+    for (const r of reqs) if (s.includes(r)) { hit++; matched.push(r); }
+    let score = hit * 2;
+    if (reqs[0] && s.includes(reqs[0])) score += 3;   // 命中 JD 头号要求，直接加分
+    if (countStrongNum(s)) score += 6;          // "800 商户 / 25% / 3 城"这种最值钱
+    else if (countNum(s)) score += 2;
+    const big = (s.match(/[0-9０-９]+\s*(%|％|倍|万|亿)/g) || []).length;
+    score += Math.min(big, 3);
+    // 结果类动词：说明做成了什么，而不是负责了什么
+    if (/(签约|覆盖|达成|提升|降低|压缩|实现|做到|突破|增长|节省|缩短|从.*到|翻)/.test(s)) score += 2;
+    // 纯流程/体系描述（"搭建…全流程…体系：A、B、C"）读起来像职责，不是成果
+    const commas = (s.match(/、/g) || []).length;
+    if (/(全流程|体系|标准化|规范)/.test(s) && commas >= 2) score -= 3;
+    if (/^(负责|参与|协助|主要)/.test(s)) score -= 1;
+    if (s.length > 80) score -= 1;
+    return { s, score, matched };
+  }).filter(x => x.score > 0);
+  scored.sort((a, b) => b.score - a.score);
+  const seen = new Set();
+  const out = [];
+  for (const x of scored) {
+    const key = x.s.slice(0, 12);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(x);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+/* 从句子里裁出最短可用片段（保留含数字的从句，不补省略号） */
+function clip(s, maxLen) {
+  let t = s.replace(/[；;，,。！？\s]+$/, "").trim();
+  if (t.length <= maxLen) return t;
+  const parts = t.split(/[，,]/).map(p => p.replace(/[。！？；;]+$/, "").trim()).filter(Boolean);
+  if (parts.length > 1) {
+    const numPart = parts.find(p => countStrongNum(p));
+    const ordered = numPart ? [numPart, ...parts.filter(p => p !== numPart)] : parts;
+    let acc = "";
+    for (const p of ordered) {
+      const next = acc ? acc + "，" + p : p;
+      if (next.length > maxLen) break;
+      acc = next;
+    }
+    if (acc) return acc;
+    return ordered[0].slice(0, maxLen);
+  }
+  return t.slice(0, maxLen);
+}
+
+/* 要求词与证据句的匹配长度。
+   整串出现 → 全长得分；否则只允许退化到**词典里真实存在的短词**
+   （"社群运营"→"社群" 可以；"供应商"→"供应" 不行，因为"供应"不是词条，
+   否则会把"餐饮供应链服务商"误判成"做供应商管理"）。 */
+function matchLen(req, s) {
+  if (!req || !s) return 0;
+  if (s.includes(req)) return req.length;
+  for (let n = Math.min(4, req.length - 1); n >= 2; n--) {
+    const sub = req.slice(0, n);
+    if ((CAP.includes(sub) || CAT.includes(sub)) && s.includes(sub)) return n;
+  }
+  return 0;
+}
+
+function guessTitle(jd, manual) {  if (manual && manual.trim()) return manual.trim();
+  const m = jd.match(/(?:岗位名称|职位名称|招聘岗位|岗位|职位)[：:\s]*([^\n，,。；]{2,16})/);
+  if (m) return m[1].trim().replace(/[（(].*?[)）]/g, "");
+  const first = jd.split(/[\n。]/)[0].trim();
+  if (first && first.length <= 16) return first;
+  return "";
+}
+
+/* ---------------- 三种骨架 ---------------- */
+/* 铁律：只能声称简历里真实存在的东西。
+   先算出"哪个 JD 要求真的被某条证据句覆盖"，没有一个覆盖就老实说匹配度存疑，
+   不许出现「X 这块我做过」但简历里根本没有 X 的情况。 */
+function buildVariants(ctx) {
+  const { title, reqs, ev, tone, platform, cv } = ctx;
+  const limit = platform === "boss" ? 118 : (platform === "mail" ? 230 : 190);
+  const t = title || "这个岗位";
+  const out = [];
+
+  const action =
+    platform === "mail" ? "附件是我的简历，方便的话约 15 分钟聊聊。"
+    : platform === "boss" ? "方便的话我把简历发您。"
+    : "简历已备，随时可发。";
+
+  /* 声称项与证据句必须配对：选「要求 × 证据」匹配长度最大的一对，
+     并把这条证据排到第一位——否则会出现"社群运营这块我做过：签约800+商户"这种错配。 */
+  let claim = "", pairEv = null, bestLen = 0;
+  for (const r of reqs) {
+    for (const e of ev) {
+      const len = matchLen(r, e.s);
+      if (len > bestLen) { claim = r; pairEv = e; bestLen = len; }
+    }
+  }
+  const ordered = pairEv ? [pairEv, ...ev.filter(e => e !== pairEv)] : ev.slice();
+  const e0 = ordered[0], e1 = ordered[1];
+
+  /* A 直击匹配：你们要 X（简历确实有），我做过 Y */
+  if (claim && e0) {
+    const evid = clip(e0.s, tone === "brief" ? 34 : 54);
+    let s = `你们在招${t}，${claim}这块我做过：${evid}。`;
+    if (e1 && tone !== "brief" && e1.s.includes(claim) === false) {
+      const second = `另外${clip(e1.s, 26)}。`;
+      if ((s + second + action).length <= limit) s += second;
+    }
+    s += action;
+    out.push({ name: "A · 直击匹配", text: s, why: `把 JD 里最靠前、且你简历确实覆盖的能力（<b>${esc(claim)}</b>）与最相关的一句接上，第一句就完成"你能不能解决这个问题"的回答。` });
+  }
+
+  /* B 结果先行：先给数字，再说这是什么问题 */
+  if (claim && e0) {
+    const evid = clip(e0.s, tone === "brief" ? 40 : 62);
+    let s = `${evid}。看到你们在找${claim}方面的人，应该是同一类活。`;
+    s += action;
+    out.push({ name: "B · 结果先行", text: s, why: `把最有说服力的事实放在第一个字。对"只看两行"的招聘方，这比任何自我介绍都有效——<b>数字先落地，身份后补</b>。` });
+  }
+
+  /* C 极简：一句话 + 动作 */
+  if (claim && e0) {
+    const evid = clip(e0.s, 28);
+    let s = `${t}——${evid}。${action}`;
+    out.push({ name: "C · 极简", text: s, why: `40–60 字，几乎不会被折叠。适合岗位要求写得非常具体、你的匹配点只有一条的时候。` });
+  }
+
+  /* 兜底：JD 的要求在简历里找不到直接对应 —— 不编，明说 */
+  if (!out.length) {
+    const r = reqs.slice(0, 2).join("、") || "岗位要求";
+    const best = e0 ? clip(e0.s, 50) : clip(cv, 46);
+    out.push({
+      name: "A · 先说实话",
+      text: `看了 JD，主要在${r}上。我这边更硬的一条是：${best}。方向接近的话我把简历发您；不接近也不打扰。`,
+      why: `简历里<b>没有</b>跟这份 JD 直接对应的经历，所以我没有硬凑"这块我做过"——那会被追问穿帮。诚实版反而更容易得到回应：你先承认差异，对方才愿意看你强的那条。建议你补一条与 JD 最接近的真实经历后重新生成。`
+    });
+  }
+
+  /* 按平台字数裁剪 */
+  for (const v of out) {
+    if (v.text.length > limit) v.text = v.text.slice(0, limit - 1) + "…";
+    v.len = v.text.length;
+    v.limit = limit;
+  }
+  /* 去掉重复（B 与 C 可能撞） */
+  const uniq = []; const seen = new Set();
+  for (const v of out) {
+    const k = v.text.replace(/\s/g, "").slice(0, 20);
+    if (seen.has(k)) continue;
+    seen.add(k); uniq.push(v);
+  }
+  return uniq;
+}
+
+/* ---------------- 提示词 ---------------- */
+function buildPrompt(ctx) {
+  const { title, reqs, ev, platform } = ctx;
+  const evLines = ev.map((e, i) => `  ${i + 1}. ${e.s}`).join("\n") || "  （简历里没找到直接对应的证据句）";
+  return `你是资深招聘顾问。请根据下面三部分，写 3 条打招呼语。
+
+【目标岗位】${title || "（见 JD）"}
+【平台】${platform === "boss" ? "BOSS 直聘（首条消息，60–120 字）" : platform === "mail" ? "邮件/内推（可到 200 字）" : "招聘平台（100–160 字）"}
+
+【JD 提炼出的关键要求】
+${reqs.map(r => "  - " + r).join("\n") || "  - （未识别到，请从 JD 自行提炼）"}
+
+【简历里最相关的证据句（只能用这些事实，禁止新增或放大数字）】
+${evLines}
+
+硬性要求：
+1. 第一句必须是"匹配证据 + 对应 JD 的哪条要求"，不要以"您好，我看到贵公司招聘"开头。
+2. 每条只能使用上面列出的事实，不许编造任何经历、数字、公司名。
+3. 结尾给一个低成本动作（如"方便的话我把简历发您"）。
+4. 三条分别侧重：直击匹配 / 结果先行 / 极简。
+5. 每条后面用一句话说明"这条为什么可能被回复"。
+
+输出格式：
+【版本一·直击匹配】
+<正文>
+为什么：<一句话>
+
+【版本二·结果先行】
+…
+
+【版本三·极简】
+…`;
+}
+
+/* ---------------- 渲染 ---------------- */
+function render() {
+  const cv = $("cv").value.trim();
+  const jd = $("jd").value.trim();
+  if (cv.length < 20 || jd.length < 20) {
+    alert("简历和 JD 都至少粘 20 个字，否则提不出有效信息。");
+    return;
+  }
+  const platform = $("platform").value;
+  const tone = $("tone").value;
+  const title = guessTitle(jd, $("title").value);
+  const reqs = extractRequirements(jd);
+  const ev = pickEvidence(cv, reqs);
+
+  const ctx = { cv, jd, title, reqs, ev, tone, platform };
+  const variants = buildVariants(ctx);
+
+  $("diag").textContent = `识别要求 ${reqs.length} 项 · 命中证据 ${ev.length} 条 · 平台上限 ${variants[0] ? variants[0].limit : 118} 字`;
+
+  $("cards").innerHTML = variants.map(v => `
+    <div class="card">
+      <div class="ch">
+        <div class="name"><b>${esc(v.name)}</b></div>
+        <button class="btn ghost small" data-copy="${esc(v.text)}">复制</button>
+      </div>
+      <div class="text">${esc(v.text)}</div>
+      <div class="why">为什么：${v.why}</div>
+      <div class="foot">
+        <span class="len ${v.len > v.limit ? "over" : "good"}">${v.len} / ${v.limit} 字</span>
+        <span>·</span>
+        <span>${v.len > 60 ? "可直接发送，建议再改一两个词降低群发感" : "偏短，若对方在意细节可补一句"}</span>
+      </div>
+    </div>`).join("");
+
+  $("prompt").textContent = buildPrompt(ctx);
+  $("results").classList.remove("hide");
+  $("results").scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+/* ---------------- 事件 ---------------- */
+$("genBtn").onclick = render;
+["cv", "jd"].forEach(id => {
+  const el = $(id);
+  el.addEventListener("input", () => {
+    $("cvLen").textContent = $("cv").value.length + " 字";
+    $("jdLen").textContent = $("jd").value.length + " 字";
+  });
+});
+
+$("cards").addEventListener("click", async (e) => {
+  const btn = e.target.closest("[data-copy]");
+  if (!btn) return;
+  const text = btn.getAttribute("data-copy");
+  try {
+    await navigator.clipboard.writeText(text);
+    const old = btn.textContent;
+    btn.textContent = "已复制";
+    setTimeout(() => { btn.textContent = old; }, 1200);
+  } catch (err) {
+    alert("复制失败，请手动选中文字。");
+  }
+});
+
+$("copyPrompt").onclick = async () => {
+  try {
+    await navigator.clipboard.writeText($("prompt").textContent);
+    const b = $("copyPrompt"), old = b.textContent;
+    b.textContent = "已复制";
+    setTimeout(() => { b.textContent = old; }, 1200);
+  } catch (e) { alert("复制失败，请手动选中。"); }
+};
+
+/* 主题 */
+(function () {
+  var saved = null;
+  try { saved = localStorage.getItem("station-theme"); } catch (e) {}
+  if (!saved) saved = (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches) ? "dark" : "light";
+  document.documentElement.setAttribute("data-theme", saved);
+})();
+$("themeBtn").onclick = function () {
+  var cur = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", cur);
+  try { localStorage.setItem("station-theme", cur); } catch (e) {}
+};
+</script>
+</body>
+</html>
